@@ -6,6 +6,10 @@ import numpy as np
 from datetime import datetime
 from flask import Flask, render_template, request, send_file
 from ultralytics import YOLO
+from reportlab.pdfgen import canvas
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.lib.pagesizes import A4
 
 app = Flask(__name__)
 app.config['UPLOAD_FOLDER'] = 'static/uploads'
@@ -142,20 +146,64 @@ def process():
 
 @app.route('/report')
 def report():
+    global last_results
+    buffer = io.BytesIO()
+
+    p = canvas.Canvas(buffer, pagesize=A4)
+    width, height = A4
+
+    try:
+        pdfmetrics.registerFont(TTFont('Arial', '/Library/Fonts/Microsoft/Arial.ttf'))
+    except:
+        try:
+         pdfmetrics.registerFont(TTFont('Arial', '/System/Library/Fonts/Supplemental/Arial.ttf'))
+        except:
+            try:
+                pdfmetrics.registerFont(TTFont('Arial', 'C:/Windows/Fonts/arial.ttf'))
+            except:
+                print("Шрифт Arial не найден.")
+
+    p.setFont('Arial', 18)
+    p.drawCentredString(width / 2, height - 50, "ОТЧЕТ СИСТЕМЫ PARKING AI")
+    p.setLineWidth(1)
+    p.line(50, height - 65, width - 50, height - 65)
+
+    p.setFont('Arial', 11)
     now = datetime.now().strftime("%d.%m.%Y %H:%M:%S")
-    report_content = f"""PARKING AI - ТЕХНИЧЕСКИЙ ОТЧЕТ
-Дата анализа: {now}
-Всего парковочных мест: {last_results['total']}
-Занято: {last_results['occupied']}
-Свободно: {last_results['free']}
-Загруженность: {last_results['percent']}%
-"""
+    y = height - 85
+    p.drawString(70, y, f"Дата и время анализа: {now}")
+
+    y -= 18
+    p.drawString(70, y, "Система: YOLOv8 Object Detection")
     
+    y -= 12
+    p.setDash()
+    p.setLineWidth(0.5)
+    p.line(70, y, width - 70, y)
+
+    y -= 30
+    p.setFont('Arial', 13)
+    p.drawString(70, y, "Статистика загруженности парковочного пространства:")
+    
+    p.setFont('Arial', 11)
+    y -= 22
+    p.drawString(90, y, f"Всего парковочных мест: {last_results['total']}")
+    y -= 18
+    p.drawString(90, y, f"Занято мест: {last_results['occupied']}")
+    y -= 18
+    p.drawString(90, y, f"Свободно мест: {last_results['free']}")
+    y -= 18
+    p.drawString(90, y, f"Процент загруженности: {last_results['percent']}%")
+
+    p.showPage()
+    p.save()
+
+    buffer.seek(0)
     return send_file(
-        io.BytesIO(report_content.encode('utf-8')),
-        mimetype='text/plain',
+        buffer,
+        mimetype='application/pdf',
         as_attachment=True,
-        download_name=f'parking_report_{datetime.now().strftime("%Y%m%d_%H%M")}.txt'
+        download_name=f'parking_report_{datetime.now().strftime("%Y%m%d_%H%M")}.pdf'
     )
 
 if __name__ == '__main__':
