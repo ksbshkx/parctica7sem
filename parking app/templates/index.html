@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PARKING AI</title>
+    <style>
+        @font-face {
+            font-family: 'Druk Wide Cyr';
+            src: url('/static/fonts/Druk Wide Cyr.ttf') format('truetype');
+            font-weight: 900;
+        }
+
+        :root {
+            --main-pink-rgb: 252, 144, 187;
+            --dark-pink-rgb: 203, 28, 98;
+            --text-white: #FFFFFF;
+            --bg-light: #FAFAFA;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+            margin: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        h1 {
+            font-family: 'Druk Wide Cyr', sans-serif;
+            font-size: clamp(30px, 6vw, 70px);
+            color: rgba(var(--main-pink-rgb), 0.56);
+            margin-bottom: 40px;
+            text-transform: uppercase;
+        }
+
+        .upload-container {
+            width: 100%;
+            max-width: 700px;
+            background-color: rgba(var(--main-pink-rgb), 0.56);
+            padding: 40px;
+            border-radius: 30px;
+            text-align: center;
+            box-sizing: border-box;
+        }
+
+        .upload-container h2 {
+            font-family: 'Druk Wide Cyr', sans-serif;
+            color: var(--text-white);
+            font-size: 16px;
+            margin-bottom: 30px;
+        }
+
+        .file-box {
+            background: var(--text-white);
+            padding: 15px 25px;
+            border-radius: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .file-box span:first-child {
+            font-family: 'Druk Wide Cyr', sans-serif;
+            font-size: 14px;
+            color: rgba(var(--main-pink-rgb), 1);
+        }
+
+        .file-box span:last-child {
+            font-size: 13px;
+            color: #D0D0D0;
+            text-transform: uppercase;
+        }
+
+        .btn-analyze {
+            margin-top: 40px;
+            background-color: rgba(var(--main-pink-rgb), 0.56);
+            color: white;
+            font-family: 'Druk Wide Cyr', sans-serif;
+            border: none;
+            padding: 18px 50px;
+            font-size: 14px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn-analyze:hover {
+            background-color: rgba(var(--dark-pink-rgb), 1);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            width: 100%;
+            max-width: 800px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            padding: 25px 15px;
+            border-radius: 25px;
+            color: var(--text-white);
+            text-align: center;
+        }
+
+        .stat-card.pink { background-color: rgba(var(--main-pink-rgb), 1); }
+        .stat-card.light { background-color: rgba(var(--main-pink-rgb), 0.56); }
+        .stat-card.dark { background-color: rgba(var(--dark-pink-rgb), 0.74); }
+
+        .stat-label { font-family: 'Druk Wide Cyr'; font-size: 12px; font-weight: bold; text-transform: uppercase; margin-bottom: 5px; }
+        .stat-value { font-family: 'Druk Wide Cyr', sans-serif; font-size: 32px; }
+
+        .result-image {
+            width: 100%;
+            max-width: 800px;
+            border-radius: 25px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        .result-image img { width: 100%; display: block; }
+
+        .btn-report {
+            margin-top: 30px;
+            background-color: var(--text-white);
+            color: rgba(var(--main-pink-rgb), 1);
+            border: 2px solid rgba(var(--main-pink-rgb), 1);
+            padding: 12px 30px;
+            font-family: 'Druk Wide Cyr', sans-serif;
+            font-size: 12px;
+            border-radius: 20px;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        input[type="file"] { display: none; }
+    </style>
+</head>
+<body>
+
+    <h1>PARKING AI</h1>
+
+    {% if not result %}
+    <form action="/process" method="post" enctype="multipart/form-data" style="display: flex; flex-direction: column; align-items: center; width: 100%;">
+        <div class="upload-container">
+            <h2>Выберите файл (png, jpg, jpeg)</h2>
+            <label class="file-box" for="file-upload">
+                <span>ВЫБРАТЬ ФАЙЛ</span>
+                <span id="file-name">ФАЙЛ НЕ ВЫБРАН</span>
+            </label>
+            <input id="file-upload" type="file" name="image" onchange="document.getElementById('file-name').innerText = this.files[0].name.toUpperCase()" required>
+        </div>
+        <button type="submit" class="btn-analyze">АНАЛИЗИРОВАТЬ</button>
+    </form>
+    {% else %}
+    <div class="stats-grid">
+        <div class="stat-card pink">
+            <div class="stat-label">Занято</div>
+            <div class="stat-value">{{ result.occupied }}</div>
+        </div>
+        <div class="stat-card light">
+            <div class="stat-label">Свободно</div>
+            <div class="stat-value">{{ result.free }}</div>
+        </div>
+        <div class="stat-card dark">
+            <div class="stat-label">Загруженность</div>
+            <div class="stat-value">{{ result.percent }}%</div>
+        </div>
+    </div>
+    <div class="result-image">
+        <img src="{{ url_for('static', filename='uploads/' + result.image) }}">
+    </div>
+    <a href="/report" class="btn-report">СКАЧАТЬ ОТЧЕТ</a>
+    <a href="/" style="margin-top: 20px; color: #ccc; text-decoration: none; font-size: 10px; font-family: 'Druk Wide Cyr';">← НАЗАД</a>
+    {% endif %}
+
+</body>
+</html>
